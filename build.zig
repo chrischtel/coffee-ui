@@ -96,6 +96,11 @@ pub fn build(b: *std.Build) void {
     exe.linkSystemLibrary("kernel32");
     exe.linkLibC();
 
+    // Add Windows manifest for DPI awareness
+    if (target.result.os.tag == .windows) {
+        exe.win32_manifest = b.path("coffee-ui.manifest");
+    }
+
     // This declares intent for the executable to be installed into the
     // install prefix when running `zig build` (i.e. when executing the default
     // step). By default the install prefix is `zig-out/` but can be overridden
