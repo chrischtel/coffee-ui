@@ -11,6 +11,9 @@ pub const platform = @import("platform.zig");
 /// Rendering abstraction layer for GPU-accelerated 2D graphics
 pub const renderer = @import("renderer.zig");
 
+/// UI widget system for retained-mode UI
+pub const ui = @import("ui.zig");
+
 test {
     std.testing.refAllDecls(@This());
 }

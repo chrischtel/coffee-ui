@@ -1,13 +1,18 @@
 const std = @import("std");
 const coffee_ui = @import("coffee_ui");
+const ui = coffee_ui.ui;
+const UIContext = ui.UIContext;
+const Panel = ui.Panel;
+const Button = ui.Button;
+const Label = ui.Label;
 
 pub fn main() !void {
     var gpa = std.heap.GeneralPurposeAllocator(.{}){};
     defer _ = gpa.deinit();
     const allocator = gpa.allocator();
 
-    std.debug.print("Coffee UI Demo - Vulkan Renderer\n", .{});
-    std.debug.print("=================================\n\n", .{});
+    std.debug.print("Coffee UI Demo - Widget System\n", .{});
+    std.debug.print("==============================\n\n", .{});
 
     // Initialize the platform backend
     var backend = try coffee_ui.platform.init(allocator);
@@ -34,7 +39,46 @@ pub fn main() !void {
     defer renderer.deinit();
 
     std.debug.print("Vulkan renderer initialized successfully!\n", .{});
+
+    // Initialize UI context and create widget tree
+    var ui_context = UIContext.init(allocator);
+    defer ui_context.deinit();
+
+    // Create root panel
+    const root = try Panel.init(allocator, 0, 0, @floatFromInt(window_size.width), @floatFromInt(window_size.height));
+    root.background_color = .{ .r = 0.1, .g = 0.1, .b = 0.15, .a = 1.0 };
+    ui_context.setRoot(root.widget());
+
+    // Create a centered panel with some widgets
+    const panel = try Panel.init(allocator, 250, 150, 300, 300);
+    panel.background_color = .{ .r = 0.2, .g = 0.2, .b = 0.25, .a = 1.0 };
+    panel.border_color = .{ .r = 0.4, .g = 0.6, .b = 0.8, .a = 1.0 };
+    panel.border_thickness = 2.0;
+    try root.addChild(panel.widget());
+
+    // Add a title label
+    const title = try Label.init(allocator, 20, 20, 260, 40, "Coffee UI Demo");
+    title.text_color = .{ .r = 1.0, .g = 1.0, .b = 1.0, .a = 1.0 };
+    try panel.addChild(title.widget());
+
+    // Add some buttons
+    const btn1 = try Button.init(allocator, 50, 80, 200, 40, "Click Me!");
+    btn1.setOnClick(onButton1Click);
+    try panel.addChild(btn1.widget());
+
+    const btn2 = try Button.init(allocator, 50, 140, 200, 40, "Another Button");
+    btn2.setOnClick(onButton2Click);
+    try panel.addChild(btn2.widget());
+
+    const btn3 = try Button.init(allocator, 50, 200, 200, 40, "Disabled");
+    btn3.base.enabled = false;
+    try panel.addChild(btn3.widget());
+
+    std.debug.print("UI widgets created successfully!\n", .{});
     std.debug.print("Running event loop... (close the window to exit)\n\n", .{});
+
+    // Initial layout
+    ui_context.layout(@floatFromInt(window_size.width), @floatFromInt(window_size.height));
 
     // Simple event loop
     var running = true;
@@ -57,48 +101,30 @@ pub fn main() !void {
                     renderer.resize(size.width, size.height) catch |err| {
                         std.debug.print("Failed to resize renderer: {}\n", .{err});
                     };
+                    ui_context.layout(@floatFromInt(size.width), @floatFromInt(size.height));
+                },
+                .mouse_move, .mouse_button_down, .mouse_button_up => {
+                    if (coffee_ui.ui.platformEventToWidget(event)) |widget_event| {
+                        _ = ui_context.handleEvent(widget_event);
+                    }
                 },
                 else => {},
             }
         }
 
-        // Render frame with animated content
+        // Render frame
         const current_time = backend.getTime();
-        const hue = @mod(@as(f32, @floatCast(current_time)), 6.0);
-        const bg_color = hueToRgb(hue);
 
         renderer.beginFrame() catch |err| {
             std.debug.print("Failed to begin frame: {}\n", .{err});
             break;
         };
 
-        // Clear with animated background color
-        renderer.clear(bg_color);
+        // Clear with solid background
+        renderer.clear(.{ .r = 0.05, .g = 0.05, .b = 0.08, .a = 1.0 });
 
-        // Draw some animated rectangles
-        const size = renderer.getSize();
-        const time_f32 = @as(f32, @floatCast(current_time));
-
-        // Bouncing rectangle
-        const bounce_x = 50.0 + @abs(@sin(time_f32 * 2.0)) * (@as(f32, @floatFromInt(size.width)) - 150.0);
-        const bounce_y = 50.0 + @abs(@cos(time_f32 * 1.5)) * (@as(f32, @floatFromInt(size.height)) - 150.0);
-        renderer.drawRect(.{ .x = bounce_x, .y = bounce_y, .width = 100, .height = 100 }, .{ .r = 1.0, .g = 1.0, .b = 1.0, .a = 0.9 });
-
-        // Rotating color rectangles
-        const center_x = @as(f32, @floatFromInt(size.width)) / 2.0;
-        const center_y = @as(f32, @floatFromInt(size.height)) / 2.0;
-        const radius = 200.0;
-
-        for (0..6) |i| {
-            const angle = time_f32 + @as(f32, @floatFromInt(i)) * std.math.pi / 3.0;
-            const x = center_x + @cos(angle) * radius - 40.0;
-            const y = center_y + @sin(angle) * radius - 40.0;
-            const rect_color = hueToRgb(@as(f32, @floatFromInt(i)));
-            renderer.drawRect(.{ .x = x, .y = y, .width = 80, .height = 80 }, rect_color);
-        }
-
-        // Draw outline rectangle in center
-        renderer.drawRectOutline(.{ .x = center_x - 100, .y = center_y - 100, .width = 200, .height = 200 }, .{ .r = 1.0, .g = 1.0, .b = 0.0, .a = 1.0 }, 3.0);
+        // Render UI
+        ui_context.render(ui.rendererToWidget(renderer));
 
         renderer.endFrame() catch |err| {
             std.debug.print("Failed to end frame: {}\n", .{err});
@@ -107,7 +133,7 @@ pub fn main() !void {
 
         frame_count += 1;
         if (current_time - last_time >= 1.0) {
-            std.debug.print("Time: {d:.2}s | FPS: {} | BG: R={d:.2} G={d:.2} B={d:.2}\n", .{ current_time, frame_count, bg_color.r, bg_color.g, bg_color.b });
+            std.debug.print("Time: {d:.2}s | FPS: {}\n", .{ current_time, frame_count });
             frame_count = 0;
             last_time = current_time;
         }
@@ -119,34 +145,13 @@ pub fn main() !void {
     std.debug.print("\nDemo completed successfully!\n", .{});
 }
 
-// Helper function to convert hue (0-6) to RGB color
-fn hueToRgb(hue: f32) coffee_ui.renderer.Color {
-    const h = @mod(hue, 6.0);
-    const x = 1.0 - @abs(@mod(h, 2.0) - 1.0);
+// Button click callbacks
+fn onButton1Click(button: *Button) void {
+    _ = button;
+    std.debug.print("Button 1 clicked!\n", .{});
+}
 
-    var r: f32 = 0;
-    var g: f32 = 0;
-    var b: f32 = 0;
-
-    if (h < 1.0) {
-        r = 1.0;
-        g = x;
-    } else if (h < 2.0) {
-        r = x;
-        g = 1.0;
-    } else if (h < 3.0) {
-        g = 1.0;
-        b = x;
-    } else if (h < 4.0) {
-        g = x;
-        b = 1.0;
-    } else if (h < 5.0) {
-        r = x;
-        b = 1.0;
-    } else {
-        r = 1.0;
-        b = x;
-    }
-
-    return .{ .r = r, .g = g, .b = b, .a = 1.0 };
+fn onButton2Click(button: *Button) void {
+    _ = button;
+    std.debug.print("Button 2 clicked!\n", .{});
 }
