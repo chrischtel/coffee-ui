@@ -99,14 +99,14 @@ const user32 = struct {
     extern "user32" fn KillTimer(hWnd: ?HWND, uIDEvent: UINT_PTR) callconv(.winapi) BOOL;
 };
 
-const kernel32 = struct {
-    extern "kernel32" fn GetModuleHandleW(lpModuleName: ?[*:0]const u16) callconv(.winapi) ?HINSTANCE;
-    extern "kernel32" fn QueryPerformanceCounter(lpPerformanceCount: *i64) callconv(.winapi) BOOL;
-    extern "kernel32" fn QueryPerformanceFrequency(lpFrequency: *i64) callconv(.winapi) BOOL;
-    extern "kernel32" fn GlobalAlloc(uFlags: UINT, dwBytes: usize) callconv(.winapi) ?HANDLE;
-    extern "kernel32" fn GlobalLock(hMem: HANDLE) callconv(.winapi) ?LPVOID;
-    extern "kernel32" fn GlobalUnlock(hMem: HANDLE) callconv(.winapi) BOOL;
-    extern "kernel32" fn GlobalSize(hMem: HANDLE) callconv(.winapi) usize;
+pub const kernel32 = struct {
+    pub extern "kernel32" fn GetModuleHandleW(lpModuleName: ?[*:0]const u16) callconv(.winapi) ?HINSTANCE;
+    pub extern "kernel32" fn QueryPerformanceCounter(lpPerformanceCount: *i64) callconv(.winapi) BOOL;
+    pub extern "kernel32" fn QueryPerformanceFrequency(lpFrequency: *i64) callconv(.winapi) BOOL;
+    pub extern "kernel32" fn GlobalAlloc(uFlags: UINT, dwBytes: usize) callconv(.winapi) ?HANDLE;
+    pub extern "kernel32" fn GlobalLock(hMem: HANDLE) callconv(.winapi) ?LPVOID;
+    pub extern "kernel32" fn GlobalUnlock(hMem: HANDLE) callconv(.winapi) BOOL;
+    pub extern "kernel32" fn GlobalSize(hMem: HANDLE) callconv(.winapi) usize;
 };
 
 // Constants
@@ -454,6 +454,11 @@ const WindowsWindow = struct {
         _ = user32.SetForegroundWindow(self.hwnd);
         _ = user32.SetFocus(self.hwnd);
     }
+
+    fn getNativeHandleImpl(ptr: *anyopaque) *anyopaque {
+        const self: *WindowsWindow = @ptrCast(@alignCast(ptr));
+        return @ptrCast(self.hwnd);
+    }
 };
 
 const windows_window_vtable = backend.Window.WindowVTable{
@@ -464,6 +469,7 @@ const windows_window_vtable = backend.Window.WindowVTable{
     .get_size = WindowsWindow.getSizeImpl,
     .set_cursor = WindowsWindow.setCursorImpl,
     .focus = WindowsWindow.focusImpl,
+    .get_native_handle = WindowsWindow.getNativeHandleImpl,
 };
 
 fn windowProc(hwnd: HWND, msg: UINT, wparam: WPARAM, lparam: LPARAM) callconv(.winapi) LRESULT {

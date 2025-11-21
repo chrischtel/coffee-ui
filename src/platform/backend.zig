@@ -212,6 +212,7 @@ pub const Window = struct {
         get_size: *const fn (ptr: *anyopaque) Size,
         set_cursor: *const fn (ptr: *anyopaque, cursor: CursorType) void,
         focus: *const fn (ptr: *anyopaque) void,
+        get_native_handle: *const fn (ptr: *anyopaque) *anyopaque,
     };
 
     pub fn deinit(self: Window) void {
@@ -242,5 +243,10 @@ pub const Window = struct {
     /// Request focus for this window
     pub fn focus(self: Window) void {
         self.vtable.focus(self.ptr);
+    }
+
+    /// Get the native window handle (HWND on Windows, Window on X11, etc.)
+    pub fn getNativeHandle(self: Window) *anyopaque {
+        return self.vtable.get_native_handle(self.ptr);
     }
 };

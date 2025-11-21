@@ -8,6 +8,9 @@ const std = @import("std");
 /// Platform abstraction layer for window management and events
 pub const platform = @import("platform.zig");
 
+/// Rendering abstraction layer for GPU-accelerated 2D graphics
+pub const renderer = @import("renderer.zig");
+
 test {
     std.testing.refAllDecls(@This());
 }
