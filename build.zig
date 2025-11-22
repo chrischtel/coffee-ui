@@ -160,15 +160,42 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&run_mod_tests.step);
     test_step.dependOn(&run_exe_tests.step);
 
-    // Just like flags, top level steps are also listed in the `--help` menu.
-    //
-    // The Zig build system is entirely implemented in userland, which means
-    // that it cannot hook into private compiler APIs. All compilation work
-    // orchestrated by the build system will result in other Zig compiler
-    // subcommands being invoked with the right flags defined. You can observe
-    // these invocations when one fails (or you pass a flag to increase
-    // verbosity) to validate assumptions and diagnose problems.
-    //
-    // Lastly, the Zig build system is relatively simple and self-contained,
-    // and reading its source code will allow you to master it.
+    // Example executables
+    const examples = [_]struct { name: []const u8, desc: []const u8 }{
+        .{ .name = "basic", .desc = "Basic widget demo" },
+        .{ .name = "coffee", .desc = "Coffee-themed visual demo" },
+        .{ .name = "gradient", .desc = "Gradient showcase" },
+    };
+
+    inline for (examples) |example| {
+        const example_exe = b.addExecutable(.{
+            .name = example.name,
+            .root_module = b.createModule(.{
+                .root_source_file = b.path(b.fmt("examples/{s}.zig", .{example.name})),
+                .target = target,
+                .optimize = optimize,
+                .imports = &.{
+                    .{ .name = "coffee_ui", .module = mod },
+                    .{ .name = "vulkan", .module = vulkan },
+                },
+            }),
+        });
+
+        example_exe.linkSystemLibrary("user32");
+        example_exe.linkSystemLibrary("kernel32");
+        example_exe.linkLibC();
+
+        if (target.result.os.tag == .windows) {
+            example_exe.win32_manifest = b.path("coffee-ui.manifest");
+        }
+
+        const install_example = b.addInstallArtifact(example_exe, .{});
+        const example_step = b.step(b.fmt("example-{s}", .{example.name}), example.desc);
+        example_step.dependOn(&install_example.step);
+
+        const run_example = b.addRunArtifact(example_exe);
+        run_example.step.dependOn(&install_example.step);
+        const run_example_step = b.step(b.fmt("run-{s}", .{example.name}), b.fmt("Run {s} example", .{example.desc}));
+        run_example_step.dependOn(&run_example.step);
+    }
 }
