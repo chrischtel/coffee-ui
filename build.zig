@@ -165,6 +165,7 @@ pub fn build(b: *std.Build) void {
         .{ .name = "basic", .desc = "Basic widget demo" },
         .{ .name = "coffee", .desc = "Coffee-themed visual demo" },
         .{ .name = "gradient", .desc = "Gradient showcase" },
+        .{ .name = "layout", .desc = "Layout system demo" },
     };
 
     inline for (examples) |example| {

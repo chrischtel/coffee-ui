@@ -47,9 +47,8 @@ pub const Label = struct {
     }
 
     fn layoutImpl(ptr: *anyopaque, available: Rect) void {
-        _ = ptr;
-        _ = available;
-        // Labels keep their specified size for now
+        const self: *Label = @ptrCast(@alignCast(ptr));
+        self.base.bounds = available;
     }
 
     fn handleEventImpl(ptr: *anyopaque, event: Event) bool {

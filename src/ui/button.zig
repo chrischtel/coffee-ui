@@ -63,10 +63,8 @@ pub const Button = struct {
     }
 
     fn layoutImpl(ptr: *anyopaque, available: Rect) void {
-        _ = ptr;
-        _ = available;
-        // For now, buttons keep their specified size
-        // In a real layout system, this would respect constraints
+        const self: *Button = @ptrCast(@alignCast(ptr));
+        self.base.bounds = available;
     }
 
     fn handleEventImpl(ptr: *anyopaque, event: Event) bool {

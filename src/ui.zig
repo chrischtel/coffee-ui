@@ -14,6 +14,21 @@ pub const WidgetBase = widget.WidgetBase;
 pub const Panel = @import("ui/panel.zig").Panel;
 pub const Button = @import("ui/button.zig").Button;
 pub const Label = @import("ui/label.zig").Label;
+pub const Container = @import("ui/container.zig").Container;
+
+// Re-export layout system
+pub const layout = @import("ui/layout.zig");
+pub const Layout = layout.Layout;
+pub const LayoutType = layout.LayoutType;
+pub const FlexDirection = layout.FlexDirection;
+pub const JustifyContent = layout.JustifyContent;
+pub const AlignItems = layout.AlignItems;
+pub const AlignSelf = layout.AlignSelf;
+pub const FlexWrap = layout.FlexWrap;
+pub const SizeMode = layout.SizeMode;
+pub const Size = layout.Size;
+pub const Spacing = layout.Spacing;
+pub const Constraints = layout.Constraints;
 
 // Re-export UI context
 pub const UIContext = @import("ui/ui_context.zig").UIContext;
